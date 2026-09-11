@@ -3,3 +3,4 @@ package.json
 package-lock.json
 config/cumulative-tokens.json
 config/sparkline.json
+errors/
