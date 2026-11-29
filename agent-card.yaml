@@ -1,0 +1,43 @@
+# agent-card — this project's manifest for the ~/cc foundry.
+# Spec: ~/cc/agent/ck-agent-manager/foundry/schema/agent-card.v1.md
+schema: agent-card/v1
+name: ck-statusline
+kind: block
+summary: >-
+  A Claude Code status line plugin (plugin name "cssl") that shows a company badge,
+  context-utilisation bar, model, agent count, session cost, elapsed time, tool count,
+  tokens, CPU/memory sparklines and git info, with traffic-light thresholds and
+  dark/light switching.
+load_when:
+  - Configuring or changing the Claude Code status line.
+  - Watching context fill, session cost or sub-agent count while working.
+  - Switching the status line between verbose and compact mode.
+  - Removing the status line configuration from settings.json.
+keywords: [statusline, status-bar, context, tokens, cost, sparkline, git, metrics, notifications, cssl]
+provides:
+  - id: render-statusline
+    description: statusline.js renders the configurable status line from harness input and the session transcript.
+  - id: toggle-statusline-mode
+    description: /cssl switches between verbose and compact layouts.
+  - id: warn-on-thresholds
+    description: Configurable warn and critical notifications for context fill and session cost.
+  - id: uninstall-statusline
+    description: /uninstall-statusline removes the cssl entry from settings.json.
+requires: []
+interfaces:
+  commands: [/cssl, /uninstall-statusline]
+  skills: []
+  agents: []
+  mcp: []
+  scripts:
+    - scripts/statusline.js
+    - scripts/set-mode.js
+    - scripts/uninstall.js
+  hooks: []
+related: [ck-costmanager]
+maturity: proven
+status: active
+reusable_candidates:
+  - config/modelcost.json model-rate table, which is byte-identical to the copy in ck-costmanager and should be one shared block.
+  - Transcript-based token, cost and agent-count estimator (cache read 0.1x / write 1.25x) as a shared metering block.
+updated: 2026-11-29
