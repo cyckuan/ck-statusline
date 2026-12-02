@@ -147,8 +147,9 @@ function trafficColor(percent, c) {
 function formatModelName(model) {
   if (!model) return '';
   const id = model.id || '';
-  const match = id.match(/claude-(\w+)-(\d+)-(\d+)/);
-  if (match) return `${match[1]} ${match[2]}.${match[3]}`;
+  // claude-opus-4-6 -> opus 4.6; claude-sonnet-4-20250514 -> sonnet 4 (a date is not a minor version)
+  const match = id.match(/claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?!\d)/);
+  if (match) return match[3] ? `${match[1]} ${match[2]}.${match[3]}` : `${match[1]} ${match[2]}`;
   const display = model.display_name || '';
   if (display) return display.toLowerCase();
   return '';
