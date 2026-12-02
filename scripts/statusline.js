@@ -514,8 +514,6 @@ function run() {
       const modelName = formatModelName(data.model);
       const n = layout.notifications;
 
-      const usedCtx = remaining != null ? Math.max(0, Math.min(100, Math.round(100 - ((remaining - AUTO_COMPACT_BUFFER_PCT) / (100 - AUTO_COMPACT_BUFFER_PCT)) * 100))) : 0;
-
       const elements = {};
 
       elements.badge = buildCompanyBadge(c) || null;
