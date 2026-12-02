@@ -43,7 +43,7 @@ A 10-character progress bar showing how much of the context window has been cons
 
 ![Model](assets/el-model.png)
 
-The current Claude model name and version, parsed from the model ID (e.g. `claude-opus-4-6` becomes `opus 4.6`). Falls back to the display name if the ID format is unrecognised.
+The current Claude model name and version, parsed from the model ID (e.g. `claude-opus-4-6` becomes `opus 4.6`; a date suffix is dropped, so `claude-sonnet-4-20250514` becomes `sonnet 4`). Falls back to the display name if the ID format is unrecognised.
 
 **Why:** Different models have different capabilities, speed, and cost profiles. At a glance you can confirm you're on the right model for the task — avoiding accidentally burning expensive Opus tokens on a simple question better suited to Haiku.
 
@@ -352,6 +352,10 @@ git clone git@github.com:cyckuan/ck-statusline.git ~/.claude/plugins/local/ck-st
 ```
 
 3. Restart Claude Code. The status line appears on the next session.
+
+### Running the tests
+
+Run `python3 tests/test_scripts.py` (needs Node.js). It works in a temporary directory and never touches your real `~/.claude/settings.json`.
 
 ## Commands
 
