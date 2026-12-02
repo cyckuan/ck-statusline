@@ -1,5 +1,5 @@
 # agent-card — this project's manifest for the ~/cc foundry.
-# Spec: ~/cc/agent/ck-agent-manager/foundry/schema/agent-card.v1.md
+# Spec: ~/cc/agent/agent-gm/foundry/schema/agent-card.v1.md
 schema: agent-card/v1
 name: ck-statusline
 kind: block
@@ -40,4 +40,4 @@ status: active
 reusable_candidates:
   - config/modelcost.json model-rate table (byte-identical to ck-costmanager's own copy).
   - Transcript-based token, cost and agent-count estimator (cache read 0.1x / write 1.25x) as a shared metering block.
-updated: 2026-11-29
+updated: 2026-12-02
