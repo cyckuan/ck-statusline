@@ -481,13 +481,13 @@ function applyNotification(value, warnThreshold, critThreshold, text, c) {
 }
 
 function getStopTag(sessionId) {
-  // The last stop tag of this session, written by agent-gm's stoptag.py Stop hook; cleared on the next prompt.
+  // The colour square of this session's last stop tag (no words), written by agent-gm's stoptag.py Stop hook; cleared on the next prompt.
   if (!sessionId) return null;
   try {
     const dir = process.env.WORKLOG_DIR || path.join(os.homedir(), '.claude', 'worklog');
     const tag = JSON.parse(fs.readFileSync(path.join(dir, 'stoptag.json'), 'utf8'))[sessionId];
     if (!tag || !tag.tag || !/^[0-9;]+$/.test(tag.ansi || '')) return null;
-    return `\x1b[${tag.ansi}m■ ${tag.tag}\x1b[0m`;
+    return `\x1b[${tag.ansi}m■\x1b[0m`;
   } catch {
     return null;
   }
