@@ -61,6 +61,8 @@ Agents dispatched this turn / total agents dispatched this session. Parsed from 
 
 Estimated session cost in USD, calculated from token usage with model-specific rates. Uses the harness-provided `cost.total_cost_usd` when available, otherwise estimates from transcript token counts with proper cache billing (cache reads at 0.1x, cache writes at 1.25x).
 
+**Rates come from [ck-costmanager](https://github.com/cyckuan/ck-costmanager)**, which keeps the master model price table (`config/modelcost.json`). The status line reads ck-costmanager's table when it is on the machine (`CK_COSTMANAGER_ROOT`, `~/cc/tools/ck-costmanager`, or the newest installed ck-costmanager plugin). This plugin's own `config/modelcost.json` is only a fallback; the tests check that it still matches the master. Change prices in ck-costmanager, then copy its table here.
+
 **Why:** Tokens are abstract — dollars are immediately understandable. Seeing `$4.23` lets you intuitively judge whether the current conversation is worth continuing or whether to start fresh.
 
 **Notifications:**

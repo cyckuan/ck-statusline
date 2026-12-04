@@ -194,16 +194,34 @@ function isValidTranscriptPath(p) {
 
 const MODEL_COST_PATH = path.join(PLUGIN_ROOT, 'config', 'modelcost.json');
 
-function loadModelCosts() {
+// Model rates are ck-costmanager's: its config/modelcost.json is the master table. Read it when it is on this
+// machine (CK_COSTMANAGER_ROOT, the ~/cc source, or the newest installed plugin); this plugin's own copy is only
+// the fallback, and tests/test_scripts.py checks that it still matches the master.
+function costManagerTables() {
+  const home = os.homedir();
+  const out = [];
+  if (process.env.CK_COSTMANAGER_ROOT) out.push(path.join(process.env.CK_COSTMANAGER_ROOT, 'config', 'modelcost.json'));
+  out.push(path.join(home, 'cc', 'tools', 'ck-costmanager', 'config', 'modelcost.json'));
   try {
-    return JSON.parse(fs.readFileSync(MODEL_COST_PATH, 'utf8'));
-  } catch {
-    return {
-      haiku: { input: 0.80, output: 4.00, cacheWrite: 1.00, cacheRead: 0.08 },
-      sonnet: { input: 3.00, output: 15.00, cacheWrite: 3.75, cacheRead: 0.30 },
-      opus: { input: 15.00, output: 75.00, cacheWrite: 18.75, cacheRead: 1.50 }
-    };
+    const cache = path.join(home, '.claude', 'plugins', 'cache', 'ck-costmanager', 'ck-costmanager');
+    const versions = fs.readdirSync(cache).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    for (const v of versions) out.push(path.join(cache, v, 'config', 'modelcost.json'));
+  } catch {}
+  return out;
+}
+
+function loadModelCosts() {
+  for (const p of [...costManagerTables(), MODEL_COST_PATH]) {
+    try {
+      const t = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (t && typeof t === 'object' && Object.keys(t).length) return t;
+    } catch {}
   }
+  return {
+    haiku: { input: 0.80, output: 4.00, cacheWrite: 1.00, cacheRead: 0.08 },
+    sonnet: { input: 3.00, output: 15.00, cacheWrite: 3.75, cacheRead: 0.30 },
+    opus: { input: 15.00, output: 75.00, cacheWrite: 18.75, cacheRead: 1.50 }
+  };
 }
 
 function getDetailedTokens(transcriptPath) {
@@ -610,3 +628,4 @@ function run() {
 
 if (require.main === module) run();
 module.exports.getStopTag = getStopTag;
+module.exports.loadModelCosts = loadModelCosts;

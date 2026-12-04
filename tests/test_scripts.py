@@ -161,7 +161,7 @@ def test_statusline(tmp):
         json.dump({"sess-1": {"tag": "WAITING FOR DECISION", "ansi": "1;38;5;208"},
                    "sess-2": {"tag": "BLOCKED", "ansi": "1m;rm -rf"}}, f)
     r = statusline(env, {**data, "session_id": "sess-1"})
-    check("statusline: stop tag first, in orange", r.stdout.startswith("\x1b[1;38;5;208m■ WAITING FOR DECISION\x1b[0m"), repr(r.stdout[:60]))
+    check("statusline: stop tag first, an orange square without words", r.stdout.startswith("\x1b[1;38;5;208m■\x1b[0m ") and "WAITING" not in r.stdout, repr(r.stdout[:60]))
     r = statusline(env, {**data, "session_id": "other"})
     check("statusline: no stop tag for another session", "■" not in r.stdout, repr(r.stdout[:60]))
     r = statusline(env, {**data, "session_id": "sess-2"})
@@ -264,11 +264,40 @@ def test_uninstall(tmp):
           r.returncode == 1 and open(settings_path).read() == "{not json", r.stderr)
 
 
+def test_model_costs(tmp):
+    """Rates come from ck-costmanager, the master table; this plugin's copy is only the fallback and must match it."""
+    own = json.load(open(os.path.join(REPO, "config", "modelcost.json")))
+    master = os.environ.get("CK_COSTMANAGER_ROOT") or os.path.expanduser("~/cc/tools/ck-costmanager")
+    master_table = os.path.join(master, "config", "modelcost.json")
+    if os.path.exists(master_table):
+        check("modelcost: own copy matches ck-costmanager's master", own == json.load(open(master_table)),
+              "update config/modelcost.json from " + master_table)
+    else:
+        print("skip modelcost: ck-costmanager is not on this machine")
+
+    def load(env_extra):
+        env = {k: v for k, v in os.environ.items() if k != "CK_COSTMANAGER_ROOT"}
+        env.update(HOME=os.path.join(tmp, "home"), CLAUDE_PLUGIN_ROOT=REPO, **env_extra)
+        r = subprocess.run(["node", "-e", "process.stdout.write(JSON.stringify(require(process.argv[1]).loadModelCosts()))",
+                            os.path.join(SCRIPTS, "statusline.js")], env=env, capture_output=True, text=True)
+        return json.loads(r.stdout or "null")
+
+    os.makedirs(os.path.join(tmp, "home"), exist_ok=True)
+    check("modelcost: without ck-costmanager, the own copy is used", load({}) == own)
+    cm = os.path.join(tmp, "cm")
+    os.makedirs(os.path.join(cm, "config"))
+    fake = {"opus": {"input": 1, "output": 2, "cacheWrite": 3, "cacheRead": 4}}
+    json.dump(fake, open(os.path.join(cm, "config", "modelcost.json"), "w"))
+    check("modelcost: ck-costmanager's table is preferred", load({"CK_COSTMANAGER_ROOT": cm}) == fake)
+    open(os.path.join(cm, "config", "modelcost.json"), "w").write("{broken")
+    check("modelcost: a broken master falls back to the own copy", load({"CK_COSTMANAGER_ROOT": cm}) == own)
+
+
 def main():
     if shutil.which("node") is None:
         print("FAIL node is not installed")
         return 1
-    for test in (test_statusline, test_set_mode, test_uninstall):
+    for test in (test_statusline, test_set_mode, test_uninstall, test_model_costs):
         with tempfile.TemporaryDirectory() as tmp:
             test(tmp)
     print(f"\n{'all checks passed' if failures == 0 else f'{failures} check(s) failed'}")

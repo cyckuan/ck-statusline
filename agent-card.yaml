@@ -16,14 +16,17 @@ load_when:
 keywords: [statusline, status-bar, context, tokens, cost, sparkline, git, metrics, notifications, cssl]
 provides:
   - id: render-statusline
-    description: statusline.js renders the configurable status line from harness input and the session transcript.
+    description: >-
+      statusline.js renders the configurable status line from harness input and the session transcript. Model rates
+      come from ck-costmanager's master table (config/modelcost.json there); the own copy is a tested fallback.
   - id: toggle-statusline-mode
     description: /cssl switches between verbose and compact layouts.
   - id: warn-on-thresholds
     description: Configurable warn and critical notifications for context fill and session cost.
   - id: uninstall-statusline
     description: /uninstall-statusline removes the cssl entry from settings.json.
-requires: []
+requires: [ck-costmanager]
+requires_kind: {ck-costmanager: data}   # reads its master price table, config/modelcost.json; falls back to its own copy
 interfaces:
   commands: [/cssl, /uninstall-statusline]
   skills: []
@@ -38,6 +41,5 @@ related: [ck-costmanager, ck-shipmanager, claude-tabby]
 maturity: proven
 status: active
 reusable_candidates:
-  - config/modelcost.json model-rate table (byte-identical to ck-costmanager's own copy).
   - Transcript-based token, cost and agent-count estimator (cache read 0.1x / write 1.25x) as a shared metering block.
 updated: 2026-12-05
