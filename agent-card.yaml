@@ -34,10 +34,10 @@ interfaces:
     - scripts/set-mode.js
     - scripts/uninstall.js
   hooks: []
-related: [ck-costmanager]
+related: [ck-costmanager, ck-shipmanager, claude-tabby]
 maturity: proven
 status: active
 reusable_candidates:
   - config/modelcost.json model-rate table (byte-identical to ck-costmanager's own copy).
   - Transcript-based token, cost and agent-count estimator (cache read 0.1x / write 1.25x) as a shared metering block.
-updated: 2026-12-02
+updated: 2026-12-05
