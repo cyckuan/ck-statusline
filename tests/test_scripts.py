@@ -154,6 +154,19 @@ def test_statusline(tmp):
     r = statusline(env, {**data, "cost": {"total_cost_usd": 25}})
     check("statusline: critical cost blinks red", "\x1b[5;1;31m$25.0" in r.stdout, repr(r.stdout))
 
+    # Stop tag (agent-gm stoptag.py) shown first, in its colour, for this session only.
+    wl = os.path.join(env["HOME"], ".claude", "worklog")
+    os.makedirs(wl, exist_ok=True)
+    with open(os.path.join(wl, "stoptag.json"), "w") as f:
+        json.dump({"sess-1": {"tag": "WAITING FOR DECISION", "ansi": "1;38;5;208"},
+                   "sess-2": {"tag": "BLOCKED", "ansi": "1m;rm -rf"}}, f)
+    r = statusline(env, {**data, "session_id": "sess-1"})
+    check("statusline: stop tag first, in orange", r.stdout.startswith("\x1b[1;38;5;208m■ WAITING FOR DECISION\x1b[0m"), repr(r.stdout[:60]))
+    r = statusline(env, {**data, "session_id": "other"})
+    check("statusline: no stop tag for another session", "■" not in r.stdout, repr(r.stdout[:60]))
+    r = statusline(env, {**data, "session_id": "sess-2"})
+    check("statusline: stop tag with a bad colour code is dropped", "■" not in r.stdout, repr(r.stdout[:60]))
+
     # Compact mode hides tokens and remote.
     layout_path = os.path.join(root, "config", "layout.json")
     layout = json.load(open(layout_path))

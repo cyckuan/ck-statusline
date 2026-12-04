@@ -480,6 +480,19 @@ function applyNotification(value, warnThreshold, critThreshold, text, c) {
   return null;
 }
 
+function getStopTag(sessionId) {
+  // The last stop tag of this session, written by agent-gm's stoptag.py Stop hook; cleared on the next prompt.
+  if (!sessionId) return null;
+  try {
+    const dir = process.env.WORKLOG_DIR || path.join(os.homedir(), '.claude', 'worklog');
+    const tag = JSON.parse(fs.readFileSync(path.join(dir, 'stoptag.json'), 'utf8'))[sessionId];
+    if (!tag || !tag.tag || !/^[0-9;]+$/.test(tag.ansi || '')) return null;
+    return `\x1b[${tag.ansi}m■ ${tag.tag}\x1b[0m`;
+  } catch {
+    return null;
+  }
+}
+
 function run() {
   let input = '';
   const timeout = setTimeout(() => process.exit(0), 3000);
@@ -585,7 +598,9 @@ function run() {
 
       const sep = ` ${c.sep}|${c.reset} `;
       const badge = excludeSet.has('badge') ? '' : (elements.badge || '');
-      const line = badge ? `${badge} ${parts.join(sep)}` : parts.join(sep);
+      let line = badge ? `${badge} ${parts.join(sep)}` : parts.join(sep);
+      const stopTag = getStopTag(data.session_id);
+      if (stopTag) line = `${stopTag}${sep}${line}`;
       process.stdout.write(line);
     } catch {
       // silent
@@ -594,3 +609,4 @@ function run() {
 }
 
 if (require.main === module) run();
+module.exports.getStopTag = getStopTag;
