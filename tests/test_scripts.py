@@ -144,6 +144,14 @@ def test_statusline(tmp):
     r = statusline(env, {**data, "context_window": {"remaining_percentage": 58.25}})
     check("statusline: context bar 50% at 58.25% remaining", "█████░░░░░ 50%" in plain(r.stdout), plain(r.stdout))
 
+    # Context window size in brackets after the model, when the harness gives it.
+    check("statusline: no size bracket without context_window_size", "opus 4.6 [" not in out, out)
+    for size, shown in ((1_000_000, "[1M]"), (400_000, "[400k]"), (200_000, "[200k]"), (1_500_000, "[1.5M]")):
+        r = statusline(env, {**data, "context_window": {"remaining_percentage": 100, "context_window_size": size}})
+        check(f"statusline: context window {size} shown as 'opus 4.6 {shown}'", f"opus 4.6 {shown}" in plain(r.stdout), plain(r.stdout))
+    r = statusline(env, {k: v for k, v in data.items() if k != "model"} | {"context_window": {"remaining_percentage": 100, "context_window_size": 400_000}})
+    check("statusline: size shown alone when there is no model", "[400k]" in plain(r.stdout), plain(r.stdout))
+
     # Cost estimated from transcript tokens when the harness gives none (opus rates).
     nocost = {k: v for k, v in data.items() if k != "cost"}
     r = statusline(env, nocost)

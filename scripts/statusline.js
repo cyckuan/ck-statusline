@@ -155,6 +155,13 @@ function formatModelName(model) {
   return '';
 }
 
+// The context window size as the harness gives it: 1000000 -> 1M, 1500000 -> 1.5M, 400000 -> 400k.
+function formatContextSize(n) {
+  if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) return '';
+  if (n >= 1_000_000) return `${parseFloat((n / 1_000_000).toFixed(1))}M`;
+  return `${Math.round(n / 1_000)}k`;
+}
+
 function buildCompanyBadge(c) {
   const { text, bg } = c.company;
   if (!text) return '';
@@ -549,7 +556,9 @@ function run() {
 
       elements.badge = buildCompanyBadge(c) || null;
       elements.context = getContextBar(remaining, c) || null;
-      elements.model = modelName ? `${c.model}${modelName}${c.reset}` : null;
+      const ctxSize = formatContextSize(data.context_window?.context_window_size);
+      const modelText = [modelName, ctxSize && `[${ctxSize}]`].filter(Boolean).join(' ');
+      elements.model = modelText ? `${c.model}${modelText}${c.reset}` : null;
       elements.agents = agents.total > 0 ? `${c.agents}${agents.turn}/${agents.total} agents${c.reset}` : null;
 
       let costStr = null;
