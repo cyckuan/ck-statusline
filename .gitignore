@@ -4,3 +4,4 @@ package-lock.json
 config/cumulative-tokens.json
 config/sparkline.json
 errors/
+config/context-window.json

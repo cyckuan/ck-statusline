@@ -144,13 +144,29 @@ def test_statusline(tmp):
     r = statusline(env, {**data, "context_window": {"remaining_percentage": 58.25}})
     check("statusline: context bar 50% at 58.25% remaining", "█████░░░░░ 50%" in plain(r.stdout), plain(r.stdout))
 
-    # Context window size in brackets after the model, when the harness gives it.
-    check("statusline: no size bracket without context_window_size", "opus 4.6 [" not in out, out)
-    for size, shown in ((1_000_000, "[1M]"), (400_000, "[400k]"), (200_000, "[200k]"), (1_500_000, "[1.5M]")):
-        r = statusline(env, {**data, "context_window": {"remaining_percentage": 100, "context_window_size": size}})
-        check(f"statusline: context window {size} shown as 'opus 4.6 {shown}'", f"opus 4.6 {shown}" in plain(r.stdout), plain(r.stdout))
-    r = statusline(env, {k: v for k, v in data.items() if k != "model"} | {"context_window": {"remaining_percentage": 100, "context_window_size": 400_000}})
-    check("statusline: size shown alone when there is no model", "[400k]" in plain(r.stdout), plain(r.stdout))
+    # Context window in brackets after the model: the window the session really has. context_window_size is the
+    # model's full window (1M even when the session is held to 400k); used_percentage is of the real window, so the
+    # real window is worked out from total_input_tokens and used_percentage.
+    def cw(tokens, used, size=1_000_000):
+        return {"remaining_percentage": None if used is None else 100 - used, "context_window_size": size,
+                "total_input_tokens": tokens, "used_percentage": used}
+    check("statusline: no size bracket without context_window", "opus 4.6 [" not in out, out)
+    cases = (
+        ("real session: 179941 tokens at 45% of a 1M model", cw(179_941, 45), "[400k]"),
+        ("1M window really in use", cw(500_000, 50), "[1M]"),
+        ("200k window", cw(100_000, 50, 200_000), "[200k]"),
+        ("low use still resolves (4000 at 1%)", cw(4_000, 1), "[400k]"),
+        ("a window not in the usual set (150000 at 50%)", cw(150_000, 50), "[300k]"),
+    )
+    for i, (name, ctx, shown) in enumerate(cases):
+        r = statusline(env, {**data, "session_id": f"s{i}", "context_window": ctx})
+        check(f"statusline: {name} shown as 'opus 4.6 {shown}'", f"opus 4.6 {shown}" in plain(r.stdout), plain(r.stdout))
+    r = statusline(env, {**data, "session_id": "fresh", "context_window": cw(0, None)})
+    check("statusline: no bracket before the first reply (never the model's full window)", "opus 4.6 [" not in plain(r.stdout), plain(r.stdout))
+    r = statusline(env, {**data, "session_id": "s0", "context_window": cw(0, None)})
+    check("statusline: the last known window is kept for the same session", "opus 4.6 [400k]" in plain(r.stdout), plain(r.stdout))
+    r = statusline(env, {k: v for k, v in data.items() if k != "model"} | {"session_id": "s0b", "context_window": cw(179_941, 45)})
+    check("statusline: window shown alone when there is no model", "[400k]" in plain(r.stdout), plain(r.stdout))
 
     # Cost estimated from transcript tokens when the harness gives none (opus rates).
     nocost = {k: v for k, v in data.items() if k != "cost"}

@@ -45,7 +45,7 @@ A 10-character progress bar showing how much of the context window has been cons
 
 The current Claude model name and version, parsed from the model ID (e.g. `claude-opus-4-6` becomes `opus 4.6`; a date suffix is dropped, so `claude-sonnet-4-20250514` becomes `sonnet 4`). Falls back to the display name if the ID format is unrecognised.
 
-The context window size follows in brackets when Claude Code gives it (`context_window.context_window_size`): `opus 5.5 [1M]`, `opus 5.5 [400k]`. It shows the window this session really has, which can differ from the model's listed maximum.
+The context window the session really has follows in brackets: `opus 5.5 [400k]`, `opus 5.5 [1M]`, the same figure `/context` shows. Claude Code's `context_window.context_window_size` is the model's full window (1M for Opus 5.5 even when the session is held to 400k), so the status line works the real window out from `total_input_tokens` and `used_percentage`, which is of the real window, and keeps the last one per session (`config/context-window.json`). Before the first reply of a session it shows no bracket rather than a wrong one.
 
 **Why:** Different models have different capabilities, speed, and cost profiles. At a glance you can confirm you're on the right model for the task — avoiding accidentally burning expensive Opus tokens on a simple question better suited to Haiku.
 

@@ -155,7 +155,43 @@ function formatModelName(model) {
   return '';
 }
 
-// The context window size as the harness gives it: 1000000 -> 1M, 1500000 -> 1.5M, 400000 -> 400k.
+// The window the session really has. Claude Code's context_window_size is the model's full window (1M for
+// claude-opus-5-5 even when the session is held to 400k, as /context shows), but used_percentage is of the real
+// window: used = round(tokens / window * 100). So the real window lies in (tokens*100/(used+0.5), tokens*100/(used-0.5)].
+// One usual size in that range is taken; otherwise the estimate rounded to 10k; null when it cannot be told yet.
+const USUAL_WINDOWS = [200_000, 400_000, 1_000_000];
+function effectiveContextWindow(cw) {
+  const tokens = cw?.total_input_tokens;
+  const used = cw?.used_percentage;
+  if (typeof tokens !== 'number' || tokens <= 0 || typeof used !== 'number' || used <= 0 || used >= 100) return null;
+  const lo = (tokens * 100) / (used + 0.5);
+  const hi = used > 0.5 ? (tokens * 100) / (used - 0.5) : Infinity;
+  const max = typeof cw.context_window_size === 'number' && cw.context_window_size > 0 ? cw.context_window_size : Infinity;
+  const fits = USUAL_WINDOWS.filter(w => w > lo && w <= hi && w <= max);
+  if (fits.length === 1) return fits[0];
+  if (fits.length > 1) return null;
+  return Math.round((tokens * 100) / used / 10_000) * 10_000;
+}
+
+// The last real window seen per session, so the bracket holds while it cannot be worked out (e.g. after /clear).
+const CONTEXT_WINDOW_PATH = path.join(PLUGIN_ROOT, 'config', 'context-window.json');
+function sessionContextWindow(sessionKey, cw) {
+  let saved = {};
+  try { saved = JSON.parse(fs.readFileSync(CONTEXT_WINDOW_PATH, 'utf8')) || {}; } catch {}
+  if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+  const found = effectiveContextWindow(cw);
+  if (found === null) return sessionKey && typeof saved[sessionKey] === 'number' ? saved[sessionKey] : null;
+  if (sessionKey && saved[sessionKey] !== found) {
+    delete saved[sessionKey];
+    saved[sessionKey] = found;                       // newest last; keep the 50 most recent sessions
+    const keys = Object.keys(saved);
+    for (const k of keys.slice(0, Math.max(0, keys.length - 50))) delete saved[k];
+    try { fs.writeFileSync(CONTEXT_WINDOW_PATH, JSON.stringify(saved)); } catch {}
+  }
+  return found;
+}
+
+// A window size for display: 1000000 -> 1M, 1500000 -> 1.5M, 400000 -> 400k.
 function formatContextSize(n) {
   if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) return '';
   if (n >= 1_000_000) return `${parseFloat((n / 1_000_000).toFixed(1))}M`;
@@ -556,7 +592,7 @@ function run() {
 
       elements.badge = buildCompanyBadge(c) || null;
       elements.context = getContextBar(remaining, c) || null;
-      const ctxSize = formatContextSize(data.context_window?.context_window_size);
+      const ctxSize = formatContextSize(sessionContextWindow(data.session_id || transcriptPath, data.context_window));
       const modelText = [modelName, ctxSize && `[${ctxSize}]`].filter(Boolean).join(' ');
       elements.model = modelText ? `${c.model}${modelText}${c.reset}` : null;
       elements.agents = agents.total > 0 ? `${c.agents}${agents.turn}/${agents.total} agents${c.reset}` : null;
