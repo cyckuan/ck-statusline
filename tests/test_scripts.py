@@ -130,7 +130,7 @@ def test_statusline(tmp):
     check("statusline: ssh remote turned into https url", "https://github.com/someone/myrepo" in out, out)
     check("statusline: 1 behind origin", "1 behind" in out, out)
     check("statusline: cpu and mem shown", "cpu " in out and "mem " in out, out)
-    check("statusline: badge first", out.startswith(" A "), repr(out[:10]))
+    check("statusline: badge first", out.startswith(" 88 "), repr(out[:10]))
 
     cum = json.load(open(os.path.join(root, "config", "cumulative-tokens.json")))
     check("statusline: cumulative tokens persisted", cum["input"] + cum["output"] == 8000, cum)

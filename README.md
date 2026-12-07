@@ -172,8 +172,8 @@ Values are ANSI escape code suffixes (everything after `\x1b`).
 ```json
 {
   "company": {
-    "text": "[1;97mA",
-    "background": "[41m"
+    "text": "[1;97m88",
+    "background": "[44m"
   },
   "dark": {
     "context_bar": { "green": "[32m", "yellow": "[33m", "red": "[1;31m" },
