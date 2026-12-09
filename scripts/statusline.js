@@ -481,6 +481,17 @@ function getMemInfo() {
   }
 }
 
+function getPaneFocus() {
+  const pane = process.env.TMUX_PANE;
+  if (!pane || !/^%\d+$/.test(pane)) return '';
+  try {
+    const out = execSync(`tmux show-options -pqv -t ${pane} @focus`, { encoding: 'utf8', timeout: 500, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+    return /^[A-Za-z0-9._-]{1,80}$/.test(out) ? out : '';
+  } catch {
+    return '';
+  }
+}
+
 function isGitRepo(dir) {
   try {
     execSync('git rev-parse --is-inside-work-tree', { cwd: dir, encoding: 'utf8', timeout: 1000, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -585,6 +596,7 @@ function run() {
       const remote = inGitRepo ? getGitRemote(cwd) : null;
       const behind = inGitRepo ? getGitBehind(cwd, branch) : 0;
       const dirName = path.basename(cwd);
+      const focus = getPaneFocus();
       const modelName = formatModelName(data.model);
       const n = layout.notifications;
 
@@ -633,7 +645,11 @@ function run() {
       if (memNotif) memStr = memNotif;
       elements.memory = memStr;
 
-      elements.cwd = `${c.cwd}${dirName}${c.reset}`;
+      // The session's focus (the tmux pane's @focus, set by /fetch and /agm) names what it works on; the folder can drift while it
+      // works elsewhere, so it is shown only when it differs (9 December 2026: a session focused on agent-ceo showed agent-gm).
+      elements.cwd = focus && focus !== dirName
+        ? `${c.cwd}${focus}${c.reset} (in ${dirName})`
+        : `${c.cwd}${dirName}${c.reset}`;
       elements.branch = branch ? `${c.branch}${branch}${c.reset}` : null;
 
       if (remote) {

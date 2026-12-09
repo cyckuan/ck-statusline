@@ -133,7 +133,7 @@ System memory usage as percentage and absolute GB used, with an 8-reading sparkl
 
 ![CWD](assets/el-cwd.png)
 
-Basename of the current working directory.
+Basename of the current working directory. Inside tmux, when the pane has a focus (`@focus`, set by agent-gm's `/fetch` and `/agm`), the focus is shown instead, with the folder in brackets when it differs: `agent-ceo (in agent-gm)`. A session's folder can drift while it works in another project; its focus says what it is for.
 
 **Why:** Claude Code can change directories during tool execution. A quick glance confirms which project you're in without running `pwd` — essential when managing multiple repositories.
 

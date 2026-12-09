@@ -317,11 +317,43 @@ def test_model_costs(tmp):
     check("modelcost: a broken master falls back to the own copy", load({"CK_COSTMANAGER_ROOT": cm}) == own)
 
 
+def test_focus(tmp):
+    """The pane's focus (@focus) names the session; the folder is shown only when it differs (9 December 2026)."""
+    root = make_root(tmp)
+    env = env_for(tmp, root)
+    bindir = os.path.join(tmp, "bin")
+    os.makedirs(bindir)
+    with open(os.path.join(bindir, "tmux"), "w") as f:
+        f.write("#!/bin/sh\ncat \"$FAKE_FOCUS\" 2>/dev/null\n")
+    os.chmod(os.path.join(bindir, "tmux"), 0o755)
+    focus_file = os.path.join(tmp, "focus")
+    env.update(PATH=bindir + os.pathsep + env["PATH"], TMUX_PANE="%2", FAKE_FOCUS=focus_file)
+    work = os.path.join(tmp, "agent-gm")
+    os.makedirs(work)
+    data = {"workspace": {"current_dir": work}, "model": {"display_name": "Opus"}}
+    plain = lambda: re.sub(r"\x1b\[[0-9;]*m", "", statusline(env, data).stdout)  # noqa: E731
+    with open(focus_file, "w") as f:
+        f.write("agent-ceo\n")
+    check("focus differs from the folder: the focus, then the folder in brackets", "agent-ceo (in agent-gm)" in plain())
+    with open(focus_file, "w") as f:
+        f.write("agent-gm\n")
+    out = plain()
+    check("focus equals the folder: the name once", "agent-gm" in out and "(in " not in out)
+    os.remove(focus_file)
+    out = plain()
+    check("no focus: the folder, as before", "agent-gm" in out and "(in " not in out)
+    with open(focus_file, "w") as f:
+        f.write("bad; rm -rf x\n")
+    check("a focus that is not a plain name is ignored", "rm -rf" not in plain())
+    env.pop("TMUX_PANE")
+    check("outside tmux: the folder", "(in " not in plain())
+
+
 def main():
     if shutil.which("node") is None:
         print("FAIL node is not installed")
         return 1
-    for test in (test_statusline, test_set_mode, test_uninstall, test_model_costs):
+    for test in (test_statusline, test_set_mode, test_uninstall, test_model_costs, test_focus):
         with tempfile.TemporaryDirectory() as tmp:
             test(tmp)
     print(f"\n{'all checks passed' if failures == 0 else f'{failures} check(s) failed'}")
