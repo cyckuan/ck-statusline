@@ -546,6 +546,17 @@ function getGitBehind(dir, branch) {
   }
 }
 
+function getSysmonWarning() {
+  // agent-system-manager's sysmon.py (every 5 minutes) writes what is close to running out, inodes and /tmp included, which
+  // the mem figure alone does not show (9 December 2026: /tmp ran out of inodes with memory at 65%). Shown only when fresh.
+  try {
+    const f = path.join(os.homedir(), '.local/state/agent-system-manager/status.json');
+    const s = JSON.parse(fs.readFileSync(f, 'utf8'));
+    if (!s || s.worst === 'ok' || !s.short || Date.now() / 1000 - s.t > 900) return null;
+    return { level: s.worst, short: s.short };
+  } catch { return null; }
+}
+
 function applyNotification(value, warnThreshold, critThreshold, text, c) {
   if (value >= critThreshold) return `\x1b[5;1;31m${text}${c.reset}`;
   if (value >= warnThreshold) return `\x1b[1;33m${text}${c.reset}`;
@@ -643,6 +654,8 @@ function run() {
       let memStr = `${c.memLabel}mem${c.reset} ${memColor}${memSpark} ${mem.percent}% ${mem.usedGb}G${c.reset}`;
       const memNotif = applyNotification(mem.percent, n.memory_warn, n.memory_critical, `mem ${mem.percent}% ${mem.usedGb}G`, c);
       if (memNotif) memStr = memNotif;
+      const sys = getSysmonWarning();
+      if (sys) memStr += ` ${sys.level === 'crit' ? '\x1b[5;1;31m' : '\x1b[1;33m'}⚠ ${sys.short}${c.reset}`;
       elements.memory = memStr;
 
       // The session's focus (the tmux pane's @focus, set by /fetch and /agm) names what it works on; the folder can drift while it
