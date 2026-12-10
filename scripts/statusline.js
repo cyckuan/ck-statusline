@@ -659,7 +659,7 @@ function run() {
       elements.memory = memStr;
 
       // The session's focus (the tmux pane's @focus, set by /fetch and /agm) names what it works on; the folder can drift while it
-      // works elsewhere, so it is shown only when it differs (9 December 2026: a session focused on agent-ceo showed agent-gm).
+      // works elsewhere, so it is shown only when it differs (9 December 2026: a session focused on agent-md showed agent-gm).
       elements.cwd = focus && focus !== dirName
         ? `${c.cwd}${focus}${c.reset} (in ${dirName})`
         : `${c.cwd}${dirName}${c.reset}`;

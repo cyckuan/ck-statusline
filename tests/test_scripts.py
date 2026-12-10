@@ -333,8 +333,8 @@ def test_focus(tmp):
     data = {"workspace": {"current_dir": work}, "model": {"display_name": "Opus"}}
     plain = lambda: re.sub(r"\x1b\[[0-9;]*m", "", statusline(env, data).stdout)  # noqa: E731
     with open(focus_file, "w") as f:
-        f.write("agent-ceo\n")
-    check("focus differs from the folder: the focus, then the folder in brackets", "agent-ceo (in agent-gm)" in plain())
+        f.write("agent-md\n")
+    check("focus differs from the folder: the focus, then the folder in brackets", "agent-md (in agent-gm)" in plain())
     with open(focus_file, "w") as f:
         f.write("agent-gm\n")
     out = plain()
