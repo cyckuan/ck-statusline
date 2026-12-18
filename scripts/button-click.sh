@@ -3,9 +3,9 @@
 # WORD is tmux's #{mouse_word}: [X] = /clear, [C] = /compact, [A] = /agm (brings up agent-gm).
 pane="$1"; word="$2"
 case "$word" in
-  '[X]') cmd='/clear' ;;
-  '[C]') cmd='/compact' ;;
-  '[A]') cmd='/agm' ;;
+  X) cmd='/clear' ;;
+  C) cmd='/compact' ;;
+  A) cmd='/agm' ;;
   *) exit 0 ;;
 esac
 [[ "$pane" =~ ^%[0-9]+$ ]] || exit 0

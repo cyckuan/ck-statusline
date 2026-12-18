@@ -53,6 +53,7 @@ def env_for(tmp, root):
     env["CLAUDE_PLUGIN_ROOT"] = root
     env["GIT_CONFIG_GLOBAL"] = os.path.join(tmp, "gitconfig")
     env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["CK_BUTTONS"] = "0"  # the X C A buttons lead the line inside tmux; tests of the rest run without them
     os.makedirs(env["HOME"], exist_ok=True)
     open(env["GIT_CONFIG_GLOBAL"], "a").close()
     return env
@@ -345,6 +346,10 @@ def test_focus(tmp):
     with open(focus_file, "w") as f:
         f.write("bad; rm -rf x\n")
     check("a focus that is not a plain name is ignored", "rm -rf" not in plain())
+    env.pop("CK_BUTTONS")
+    check("in tmux: buttons X | C | A come first, without brackets", plain().startswith("X | C | A | "), repr(plain()[:20]))
+    env["CK_BUTTONS"] = "0"
+    check("CK_BUTTONS=0 hides the buttons", "X | C | A" not in plain())
     env.pop("TMUX_PANE")
     check("outside tmux: the folder", "(in " not in plain())
 

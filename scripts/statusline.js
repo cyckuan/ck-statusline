@@ -579,13 +579,13 @@ function getStopTag(sessionId) {
 const BUTTONS = [['X', 'clear'], ['C', 'compact'], ['A', 'agent-gm']];
 
 // Buttons: X clears, C compacts, A brings up agent-gm. Claude Code's status line cannot take clicks itself, so
-// scripts/tmux-buttons.conf binds a tmux mouse click on the word [X] / [C] / [A] to scripts/button-click.sh, which
+// scripts/tmux-buttons.conf binds a tmux mouse click on the letter X / C / A at the start of the line to scripts/button-click.sh, which
 // types the command into the pane. Shown only inside tmux (where a click can work); CK_BUTTONS=0 hides them.
 function buildButtons(c) {
   if (process.env.CK_BUTTONS === '0') return null;
   if (!/^%\d+$/.test(process.env.TMUX_PANE || '')) return null;
   const sep = ` ${c.sep}|${c.reset} `;
-  return BUTTONS.map(([k]) => `${c.model}[${k}]${c.reset}`).join(sep);
+  return BUTTONS.map(([k]) => `${c.model}${k}${c.reset}`).join(sep);
 }
 
 function run() {
@@ -707,6 +707,7 @@ function run() {
       let line = badge ? `${badge} ${parts.join(sep)}` : parts.join(sep);
       const stopTag = getStopTag(data.session_id);
       if (stopTag) line = `${stopTag}${sep}${line}`;
+      if (elements.buttons) line = `${elements.buttons}${sep}${line}`;
       process.stdout.write(line);
     } catch {
       // silent

@@ -429,4 +429,4 @@ Elements that may be absent or zero are omitted:
 
 ## Buttons
 
-Inside tmux the status line ends with `[X] | [C] | [A]`: clear, compact, and bring up agent-gm (`/clear`, `/compact`, `/agm`). Claude Code's status line cannot take clicks, so `scripts/tmux-buttons.conf` binds a mouse click on those words to `scripts/button-click.sh`, which types the command into the pane. Load it with `tmux source-file ~/cc/tools/ck-statusline/scripts/tmux-buttons.conf` (add that line to your tmux config to keep it). `CK_BUTTONS=0` hides the buttons.
+Inside tmux the status line starts with `X | C | A`: clear, compact, and bring up agent-gm (`/clear`, `/compact`, `/agm`). Claude Code's status line cannot take clicks, so `scripts/tmux-buttons.conf` binds a mouse click on those words to `scripts/button-click.sh`, which types the command into the pane. Load it with `tmux source-file ~/cc/tools/ck-statusline/scripts/tmux-buttons.conf` (add that line to your tmux config to keep it). `CK_BUTTONS=0` hides the buttons.
