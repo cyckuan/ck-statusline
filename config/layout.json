@@ -14,7 +14,8 @@
     "cwd",
     "branch",
     "remote",
-    "behind"
+    "behind",
+    "buttons"
   ],
   "compact": {
     "exclude": [

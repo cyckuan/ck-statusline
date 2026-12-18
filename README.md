@@ -426,3 +426,7 @@ Elements that may be absent or zero are omitted:
 - Tokens: hidden if no transcript path or file unreadable
 - Git branch/remote/behind: hidden when cwd is not inside a git repository
 - Commits behind: hidden when up to date (0 behind)
+
+## Buttons
+
+Inside tmux the status line ends with `[X] | [C] | [A]`: clear, compact, and bring up agent-gm (`/clear`, `/compact`, `/agm`). Claude Code's status line cannot take clicks, so `scripts/tmux-buttons.conf` binds a mouse click on those words to `scripts/button-click.sh`, which types the command into the pane. Load it with `tmux source-file ~/cc/tools/ck-statusline/scripts/tmux-buttons.conf` (add that line to your tmux config to keep it). `CK_BUTTONS=0` hides the buttons.
