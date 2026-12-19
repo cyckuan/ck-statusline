@@ -576,6 +576,29 @@ function getStopTag(sessionId) {
   }
 }
 
+// The plan's own usage (Claude Code passes rate_limits: five_hour and seven_day, each with used_percentage and
+// resets_at) is kept as one sample a minute in ~/.claude/usage/rate-limits.jsonl, for the Usage dashboard's
+// projection (agent-anthropic-manager Q1867). Read-only: it records what Claude Code already shows; never throws.
+const USAGE_DIR = process.env.CK_USAGE_DIR || path.join(os.homedir(), '.claude', 'usage');
+const USAGE_LOG = path.join(USAGE_DIR, 'rate-limits.jsonl');
+const USAGE_EVERY_MS = 60 * 1000;
+
+function recordRateLimits(data, now = Date.now()) {
+  try {
+    const rl = data && data.rate_limits;
+    if (!rl || typeof rl !== 'object') return false;
+    const stamp = path.join(USAGE_DIR, '.last');
+    let last = 0;
+    try { last = Number(fs.readFileSync(stamp, 'utf8')) || 0; } catch {}
+    if (now - last < USAGE_EVERY_MS) return false;
+    fs.mkdirSync(USAGE_DIR, { recursive: true });
+    fs.writeFileSync(stamp, String(now));
+    fs.appendFileSync(USAGE_LOG, JSON.stringify({ at: new Date(now).toISOString(), rate_limits: rl,
+      model: data.model?.id || '', session: data.session_id || '' }) + '\n');
+    return true;
+  } catch { return false; }
+}
+
 const BUTTONS = [['X', 'clear'], ['C', 'compact'], ['A', 'agent-gm']];
 
 // Buttons: X clears, C compacts, A brings up agent-gm. Claude Code's status line cannot take clicks itself, so
@@ -599,6 +622,7 @@ function run() {
     clearTimeout(timeout);
     try {
       const data = JSON.parse(input);
+      recordRateLimits(data);
       const theme = data.output_style?.name || '';
       const c = loadColors(theme);
       const layout = loadLayout();
